@@ -1,0 +1,470 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Lealtad | Cocina &amp; Sueños · Papelería Leilani</title>
+  <style>
+    :root {
+      --bg: #f5f5f4;
+      --card: #ffffff;
+      --text: #1c1917;
+      --muted: #78716c;
+      --border: #e7e5e4;
+      --cocina: #c2410c;
+      --leilani: #800020;
+      --leilani-dark: #560016;
+      --gold: #d4af37;
+      --emerald: #047857;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+    body { background: var(--bg); color: var(--text); min-height: 100vh; }
+    #app { max-width: 448px; margin: 0 auto; padding: 16px 16px 64px; }
+    header { border-radius: 16px; padding: 16px; color: #fffbeb; box-shadow: 0 2px 8px rgba(0,0,0,0.12); margin-bottom: 16px; }
+    header.cocina { background: var(--cocina); }
+    header.leilani { background: var(--leilani); border-bottom: 4px solid var(--gold); }
+    .hdr-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    h1 { font-size: 18px; font-weight: 700; line-height: 1.25; }
+    .sub { font-size: 12px; opacity: 0.92; margin-top: 2px; }
+    .btn-switch { background: rgba(255,255,255,0.22); color: #fff; border: 0; border-radius: 8px; padding: 6px 10px; font-size: 12px; font-weight: 600; cursor: pointer; }
+    nav { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 12px; }
+    nav button { border: 0; border-radius: 8px; padding: 7px 4px; font-size: 12px; font-weight: 600; cursor: pointer; background: rgba(0,0,0,0.22); color: #fff; }
+    nav button.active { background: #fff; color: var(--text); }
+    .card { background: var(--card); border-radius: 16px; padding: 16px; box-shadow: 0 1px 6px rgba(0,0,0,0.08); margin-bottom: 12px; }
+    .stack > * + * { margin-top: 10px; }
+    h2 { font-size: 16px; font-weight: 700; }
+    input, select { width: 100%; border: 1px solid #d6d3d1; border-radius: 10px; padding: 9px 11px; font-size: 14px; background: #fff; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .grid-5 { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin-top: 8px; }
+    .btn { width: 100%; border: 0; border-radius: 10px; padding: 10px 12px; font-size: 14px; font-weight: 700; color: #fff; cursor: pointer; }
+    .btn-cocina { background: var(--cocina); }
+    .btn-leilani { background: var(--leilani); }
+    .btn-emerald { background: var(--emerald); }
+    .btn-dark { background: #292524; }
+    .btn-sm { padding: 7px 9px; font-size: 12px; border-radius: 8px; border: 0; color: #fff; font-weight: 700; cursor: pointer; text-decoration: none; display: inline-block; text-align: center; }
+    .stamp { height: 40px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 14px; border: 1px solid var(--border); background: #fafaf9; color: #a8a29e; }
+    .stamp.filled { background: var(--cocina); border-color: var(--cocina); color: #fff; }
+    .wallet { border-radius: 12px; padding: 16px; background: linear-gradient(90deg, var(--leilani), var(--leilani-dark)); color: #fffbeb; border: 1px solid var(--gold); }
+    .wallet-label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.04em; color: #fde68a; }
+    .wallet-val { font-size: 26px; font-weight: 700; margin-top: 4px; }
+    .wallet-note { font-size: 11px; opacity: 0.9; margin-top: 4px; }
+    .qr-wrap { display: flex; flex-direction: column; align-items: center; padding-top: 8px; }
+    .qr-box { padding: 10px; background: #fff; border: 1px solid var(--border); border-radius: 12px; }
+    .row { border: 1px solid var(--border); border-radius: 12px; padding: 10px; }
+    .flex-between { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .flex-gap { display: flex; gap: 6px; align-items: center; }
+    .muted { font-size: 12px; color: var(--muted); }
+    .badge { display: inline-block; margin-top: 4px; font-size: 12px; background: #fef3c7; color: #78350f; padding: 2px 8px; border-radius: 999px; font-weight: 600; }
+    .link-out { background: none; border: 0; color: var(--muted); text-decoration: underline; font-size: 12px; cursor: pointer; }
+  </style>
+</head>
+<body>
+  <div id="app"></div>
+
+  <script>
+    const SUPABASE_URL = "https://coyyycxrcnsrbquibwxt.supabase.co";
+    const SUPABASE_KEY = "sb_publishable_ug_FpkYfmuLYo4hlojji4Q_3iLHCQ6_";
+    const HEADERS = {
+      "apikey": SUPABASE_KEY,
+      "Authorization": "Bearer " + SUPABASE_KEY,
+      "Content-Type": "application/json",
+      "Prefer": "return=representation"
+    };
+
+    const params = new URLSearchParams(location.search);
+    let marca = params.get("marca") === "cocina" ? "cocina" : "leilani";
+    let vista = params.get("modo") || "cliente";
+    let clienteActual = null;
+    let listaClientes = [];
+    let campanas = [];
+
+    const fmtMXN = (n) => "$" + Number(n || 0).toFixed(2) + " MXN";
+    const hoyMMDD = () => {
+      const d = new Date();
+      return String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+    };
+    const esc = (s) => String(s || "").replace(/[&<>"']/g, (ch) => ({
+      "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+    }[ch]));
+    const linkWA = (tel, msg) => "https://wa.me/521" + tel + "?text=" + encodeURIComponent(msg);
+
+    async function api(path, options = {}) {
+      const res = await fetch(SUPABASE_URL + "/rest/v1/" + path, {
+        ...options,
+        headers: { ...HEADERS, ...(options.headers || {}) }
+      });
+      const text = await res.text();
+      const data = text ? JSON.parse(text) : null;
+      if (!res.ok) {
+        throw new Error((data && (data.message || data.error || data.hint)) || "Error en Supabase");
+      }
+      return data;
+    }
+
+    async function cargarDatosAdmin() {
+      const [c, camp] = await Promise.all([
+        api("clientes?select=*&order=ultima_visita.desc"),
+        api("campanas?select=*&activa=eq.true")
+      ]);
+      listaClientes = c || [];
+      campanas = camp || [];
+    }
+
+    function dibujarCodigoCliente(codigo) {
+      const canvas = document.getElementById("codigo-canvas");
+      if (!canvas) return;
+      const ctx = canvas.getContext("2d");
+      const size = canvas.width;
+      const cells = 21;
+      const step = size / cells;
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, size, size);
+
+      let seed = 0;
+      for (let i = 0; i < codigo.length; i++) {
+        seed = (seed * 31 + codigo.charCodeAt(i)) >>> 0;
+      }
+
+      const drawFinder = (ox, oy) => {
+        ctx.fillStyle = "#1c1917";
+        ctx.fillRect(ox * step, oy * step, 7 * step, 7 * step);
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect((ox + 1) * step, (oy + 1) * step, 5 * step, 5 * step);
+        ctx.fillStyle = "#1c1917";
+        ctx.fillRect((ox + 2) * step, (oy + 2) * step, 3 * step, 3 * step);
+      };
+      drawFinder(0, 0);
+      drawFinder(cells - 7, 0);
+      drawFinder(0, cells - 7);
+
+      ctx.fillStyle = "#1c1917";
+      for (let y = 0; y < cells; y++) {
+        for (let x = 0; x < cells; x++) {
+          const inFinder = (x < 8 && y < 8) || (x >= cells - 8 && y < 8) || (x < 8 && y >= cells - 8);
+          if (inFinder) continue;
+          seed = (seed * 1664525 + 1013904223) >>> 0;
+          if ((seed & 1) === 1) {
+            ctx.fillRect(x * step, y * step, Math.ceil(step), Math.ceil(step));
+          }
+        }
+      }
+    }
+
+    function render() {
+      const esCocina = marca === "cocina";
+      const app = document.getElementById("app");
+      app.innerHTML = `
+        <header class="${esCocina ? "cocina" : "leilani"}">
+          <div class="hdr-top">
+            <div>
+              <h1>${esCocina ? "Cocina &amp; Sueños" : "Papelería Leilani"}</h1>
+              <p class="sub">${esCocina
+                ? "Ven, prueba, repite · 10 visitas"
+                : "✦ Leilani Estudio &amp; Personalizados · Arte que se regala, detalles que perduran"}</p>
+            </div>
+            <button class="btn-switch" onclick="cambiarMarca()">Cambiar</button>
+          </div>
+          <nav>
+            <button class="${vista === "cliente" ? "active" : ""}" onclick="irVista('cliente')">Mi Tarjeta</button>
+            <button class="${vista === "caja" ? "active" : ""}" onclick="irVista('caja')">Mostrador</button>
+            <button class="${vista === "maestro" ? "active" : ""}" onclick="irVista('maestro')">Maestro</button>
+          </nav>
+        </header>
+        <main id="contenido"></main>
+      `;
+
+      const main = document.getElementById("contenido");
+      if (vista === "cliente") renderCliente(main, esCocina);
+      if (vista === "caja") renderCaja(main, esCocina);
+      if (vista === "maestro") renderMaestro(main);
+    }
+
+    function renderCliente(main, esCocina) {
+      if (!clienteActual) {
+        main.innerHTML = `
+          <form class="card stack" onsubmit="entrarCliente(event)">
+            <h2>Activa o consulta tu tarjeta</h2>
+            <input id="f-tel" required pattern="[0-9]{10}" maxlength="10" placeholder="WhatsApp (10 dígitos)" />
+            <input id="f-nom" placeholder="Tu nombre (si es tu primera vez)" />
+            <div class="grid-2">
+              <input id="f-mes" maxlength="2" placeholder="Mes cumple (01-12)" />
+              <input id="f-dia" maxlength="2" placeholder="Día cumple (01-31)" />
+            </div>
+            ${!esCocina ? `
+              <select id="f-int">
+                <option value="ambos">Interés: Papelería y Personalizados</option>
+                <option value="papeleria">Interés: Útiles y Papelería</option>
+                <option value="personalizados">Interés: Regalos y Personalizados</option>
+              </select>
+            ` : ""}
+            <button class="btn ${esCocina ? "btn-cocina" : "btn-leilani"}" type="submit">
+              Ver mi tarjeta digital
+            </button>
+          </form>
+        `;
+        return;
+      }
+
+      const sellos = Array.from({ length: 10 }, (_, i) => {
+        const lleno = i < Math.min(clienteActual.visitas_actuales, 10);
+        return `<div class="stamp ${lleno ? "filled" : ""}">${lleno ? "★" : i + 1}</div>`;
+      }).join("");
+
+      main.innerHTML = `
+        <div class="card stack">
+          <div class="flex-between" style="align-items:flex-start;">
+            <div>
+              <p class="muted">Cliente frecuente</p>
+              <h2>${esc(clienteActual.nombre)}</h2>
+              ${clienteActual.cumpleanos === hoyMMDD()
+                ? `<span class="badge">🎂 ¡Hoy es tu cumpleaños!</span>`
+                : ""}
+            </div>
+            <button class="link-out" onclick="clienteActual=null;render()">Salir</button>
+          </div>
+
+          ${esCocina ? `
+            <div>
+              <p style="font-size:14px;font-weight:600;">Visitas acumuladas: ${clienteActual.visitas_actuales} / 10</p>
+              <div class="grid-5">${sellos}</div>
+            </div>
+          ` : `
+            <div class="wallet">
+              <p class="wallet-label">Monedero 1% · by Papelería Leilani</p>
+              <p class="wallet-val">${fmtMXN(clienteActual.saldo_monedero)}</p>
+              <p class="wallet-note">Válido en toda la mercancía, tazas y textiles personalizados.</p>
+            </div>
+          `}
+
+          <div class="qr-wrap">
+            <div class="qr-box">
+              <canvas id="codigo-canvas" width="147" height="147"></canvas>
+            </div>
+            <p class="muted" style="margin-top:6px;">ID: ${esc(marca.toUpperCase())}-${esc(clienteActual.telefono)}</p>
+          </div>
+        </div>
+      `;
+      dibujarCodigoCliente(marca + ":" + clienteActual.telefono);
+    }
+
+    function renderCaja(main, esCocina) {
+      const filtrados = listaClientes.filter((c) => c.negocio === marca);
+      main.innerHTML = `
+        <div class="card stack">
+          <h2>Caja · ${esCocina ? "Cocina &amp; Sueños" : "Papelería Leilani &amp; Estudio"}</h2>
+          <input id="b-tel" oninput="filtrarCaja(this.value)" placeholder="Buscar por teléfono o nombre..." />
+          <div id="res-caja" class="stack">${htmlFilasCaja(filtrados, esCocina)}</div>
+        </div>
+      `;
+    }
+
+    function htmlFilasCaja(rows, esCocina) {
+      if (!rows.length) return `<p class="muted">Sin clientes registrados aún.</p>`;
+      return rows.map((c) => `
+        <div class="row stack">
+          <div class="flex-between">
+            <div>
+              <p style="font-weight:600;font-size:14px;">${esc(c.nombre)} ${c.cumpleanos === hoyMMDD() ? "🎂" : ""}</p>
+              <p class="muted">${esc(c.telefono)} · ${esc(c.interes)}</p>
+            </div>
+            <strong style="font-size:12px;">
+              ${esCocina ? `${c.visitas_actuales} visitas` : fmtMXN(c.saldo_monedero)}
+            </strong>
+          </div>
+          ${esCocina ? `
+            <div class="flex-gap">
+              <button class="btn-sm btn-cocina" style="flex:1;" onclick="sumarVisita('${c.id}')">+1 Visita</button>
+              ${c.visitas_actuales >= 10
+                ? `<button class="btn-sm btn-emerald" style="flex:1;" onclick="canjearCocina('${c.id}')">Canjear premio</button>`
+                : ""}
+            </div>
+          ` : `
+            <div class="flex-gap">
+              <input id="t-${c.id}" type="number" step="0.01" placeholder="$ ticket" style="width:92px;padding:6px 8px;font-size:12px;" />
+              <select id="s-${c.id}" style="width:96px;padding:6px 6px;font-size:12px;">
+                <option value="papeleria">Papelería</option>
+                <option value="estudio">Estudio</option>
+              </select>
+              <button class="btn-sm btn-leilani" style="flex:1;" onclick="abonarLeilani('${c.id}')">+1%</button>
+              <button class="btn-sm btn-dark" onclick="canjearLeilani('${c.id}')">Canje</button>
+            </div>
+          `}
+        </div>
+      `).join("");
+    }
+
+    function renderMaestro(main) {
+      const cumples = listaClientes.filter((c) => c.cumpleanos === hoyMMDD());
+      const tpl = (neg) =>
+        (campanas.find((x) => x.negocio === neg) || {}).mensaje_plantilla ||
+        "¡Feliz cumpleaños, {nombre}! Te esperamos hoy con un detalle especial.";
+
+      main.innerHTML = `
+        <div class="card stack">
+          <h2>Resumen triangulado (3 áreas)</h2>
+          <div class="grid-2">
+            <div class="row">
+              <p class="muted">Cocina &amp; Sueños</p>
+              <p style="font-size:18px;font-weight:700;margin-top:2px;">${listaClientes.filter((x) => x.negocio === "cocina").length} clientes</p>
+            </div>
+            <div class="row">
+              <p class="muted">Papelería + Estudio</p>
+              <p style="font-size:18px;font-weight:700;margin-top:2px;">${listaClientes.filter((x) => x.negocio === "leilani").length} clientes</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="card stack">
+          <h2>🎂 Cumpleañeros de hoy (${cumples.length})</h2>
+          ${cumples.length ? cumples.map((c) => {
+            const msg = tpl(c.negocio).replace("{nombre}", c.nombre);
+            return `
+              <div class="row flex-between">
+                <span style="font-size:12px;"><strong>${esc(c.nombre)}</strong> (${esc(c.negocio)})</span>
+                <a class="btn-sm btn-emerald" target="_blank" rel="noopener" href="${linkWA(c.telefono, msg)}">WhatsApp</a>
+              </div>
+            `;
+          }).join("") : `<p class="muted">Hoy no hay cumpleaños registrados.</p>`}
+        </div>
+
+        <div class="card stack">
+          <h2>Promociones rápidas por WhatsApp</h2>
+          ${listaClientes.length ? listaClientes.slice(0, 15).map((c) => {
+            const promo = c.negocio === "cocina"
+              ? `¡Hola ${c.nombre}! Te extrañamos en Cocina & Sueños. Llevas ${c.visitas_actuales}/10 visitas.`
+              : `¡Hola ${c.nombre}! Tienes ${fmtMXN(c.saldo_monedero)} en Papelería Leilani & Leilani Estudio & Personalizados.`;
+            return `
+              <div class="row flex-between">
+                <span style="font-size:12px;">${esc(c.nombre)} · <em>${esc(c.interes)}</em></span>
+                <a class="btn-sm btn-emerald" target="_blank" rel="noopener" href="${linkWA(c.telefono, promo)}">Enviar</a>
+              </div>
+            `;
+          }).join("") : `<p class="muted">Aún no hay clientes registrados.</p>`}
+        </div>
+      `;
+    }
+
+    async function entrarCliente(e) {
+      e.preventDefault();
+      try {
+        const tel = document.getElementById("f-tel").value.trim();
+        const nom = document.getElementById("f-nom").value.trim() || "Cliente";
+        const mes = document.getElementById("f-mes").value.trim().padStart(2, "0");
+        const dia = document.getElementById("f-dia").value.trim().padStart(2, "0");
+        const cumple = /^(0[1-9]|1[0-2])$/.test(mes) && /^(0[1-9]|[12][0-9]|3[01])$/.test(dia)
+          ? `${mes}-${dia}` : null;
+        const interes = marca === "cocina" ? "cafeteria" : document.getElementById("f-int").value;
+
+        const encontrados = await api(`clientes?select=*&negocio=eq.${marca}&telefono=eq.${tel}`);
+        if (encontrados && encontrados.length) {
+          clienteActual = encontrados[0];
+        } else {
+          const creados = await api("clientes", {
+            method: "POST",
+            body: JSON.stringify({ negocio: marca, nombre: nom, telefono: tel, cumpleanos: cumple, interes })
+          });
+          clienteActual = creados[0];
+        }
+        render();
+      } catch (err) {
+        alert(err.message);
+      }
+    }
+
+    function filtrarCaja(q) {
+      const t = q.toLowerCase();
+      const rows = listaClientes.filter((c) =>
+        c.negocio === marca && (c.telefono.includes(t) || c.nombre.toLowerCase().includes(t))
+      );
+      document.getElementById("res-caja").innerHTML = htmlFilasCaja(rows, marca === "cocina");
+    }
+
+    async function sumarVisita(id) {
+      try {
+        await api("rpc/registrar_compra", {
+          method: "POST",
+          body: JSON.stringify({ p_cliente_id: id, p_sub_area: "cocina", p_monto_ticket: 0 })
+        });
+        await cargarDatosAdmin();
+        render();
+      } catch (err) {
+        alert(err.message);
+      }
+    }
+
+    async function canjearCocina(id) {
+      try {
+        await api("rpc/canjear_premio_cocina", {
+          method: "POST",
+          body: JSON.stringify({ p_cliente_id: id })
+        });
+        await cargarDatosAdmin();
+        render();
+      } catch (err) {
+        alert(err.message);
+      }
+    }
+
+    async function abonarLeilani(id) {
+      const monto = Number(document.getElementById("t-" + id).value);
+      const sub = document.getElementById("s-" + id).value;
+      if (!monto || monto <= 0) return alert("Escribe el total del ticket.");
+      try {
+        await api("rpc/registrar_compra", {
+          method: "POST",
+          body: JSON.stringify({ p_cliente_id: id, p_sub_area: sub, p_monto_ticket: monto })
+        });
+        await cargarDatosAdmin();
+        render();
+      } catch (err) {
+        alert(err.message);
+      }
+    }
+
+    async function canjearLeilani(id) {
+      const monto = Number(document.getElementById("t-" + id).value);
+      const sub = document.getElementById("s-" + id).value;
+      if (!monto || monto <= 0) return alert("Escribe el saldo a descontar en el cuadro de monto.");
+      try {
+        await api("rpc/canjear_saldo_leilani", {
+          method: "POST",
+          body: JSON.stringify({ p_cliente_id: id, p_monto_canje: monto, p_sub_area: sub })
+        });
+        await cargarDatosAdmin();
+        render();
+      } catch (err) {
+        alert(err.message);
+      }
+    }
+
+    function cambiarMarca() {
+      marca = marca === "cocina" ? "leilani" : "cocina";
+      clienteActual = null;
+      render();
+    }
+
+    async function irVista(v) {
+      vista = v;
+      if (v !== "cliente") {
+        try {
+          await cargarDatosAdmin();
+        } catch (err) {
+          alert(err.message);
+        }
+      }
+      render();
+    }
+
+    (async () => {
+      if (vista !== "cliente") {
+        try {
+          await cargarDatosAdmin();
+        } catch (err) {
+          alert(err.message);
+        }
+      }
+      render();
+    })();
+  </script>
+</body>
+</html>
