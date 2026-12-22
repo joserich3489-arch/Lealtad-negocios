@@ -4,6 +4,11 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Lealtad | Cocina & Sueños · Papelería Leilani</title>
+  <link rel="manifest" href="./manifest.json" />
+  <meta name="theme-color" content="#800020" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="Lealtad" />
+  <link rel="apple-touch-icon" href="./PAPELERIA_20251201_071446_0000.png" />
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
@@ -29,7 +34,7 @@
     const mostrarNavAdmin = modoInicial === "caja" || modoInicial === "maestro";
 
     let sesionAdmin = null;
-    let rolActual = null; // 'maestro' | 'caja_cocina' | 'caja_leilani' | null
+    let rolActual = null;
     let clienteActual = null;
     let listaClientes = [];
     let campanas = [];
