@@ -16,6 +16,12 @@
     const SUPABASE_KEY = "sb_publishable_ug_FpkYfmuLYo4hlojji4Q_3iLHCQ6_";
     const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
+    const LOGOS = {
+      cocina: "./1_20260822_134013_0000.png",
+      papeleria: "./PAPELERIA_20251201_071446_0000.png",
+      estudio: "./image_2042a860.jpg"
+    };
+
     const params = new URLSearchParams(location.search);
     let marca = params.get("marca") === "cocina" ? "cocina" : "leilani";
     const modoInicial = params.get("modo");
@@ -43,6 +49,30 @@
       return String(s || "").replace(/[&<>"']/g, (ch) => ({
         "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
       }[ch]));
+    }
+
+    function avatarLogo(src, alt, iniciales, ringCls, textCls, sizeCls = "w-11 h-11") {
+      return `
+        <div class="${sizeCls} rounded-full border-2 ${ringCls} bg-white/95 overflow-hidden shrink-0 flex items-center justify-center shadow-sm">
+          <img
+            src="${src}"
+            alt="${alt}"
+            class="w-full h-full object-cover"
+            onerror="this.style.display='none';this.nextElementSibling.style.display='flex';"
+          />
+          <span style="display:none" class="w-full h-full items-center justify-center font-bold text-xs ${textCls}">${iniciales}</span>
+        </div>
+      `;
+    }
+
+    function actualizarFavicon() {
+      let link = document.querySelector("link[rel='icon']");
+      if (!link) {
+        link = document.createElement("link");
+        link.rel = "icon";
+        document.head.appendChild(link);
+      }
+      link.href = marca === "cocina" ? LOGOS.cocina : LOGOS.papeleria;
     }
 
     async function cargarRolYDatos() {
@@ -82,6 +112,7 @@
     }
 
     function render() {
+      actualizarFavicon();
       const esCocina = marca === "cocina";
       const headerCls = esCocina
         ? "bg-[#C2410C] text-amber-50"
@@ -91,21 +122,33 @@
       const esMaestro = rolActual === "maestro";
       const verBarraAdmin = mostrarNavAdmin || Boolean(sesionAdmin);
 
+      const logosCabecera = esCocina
+        ? avatarLogo(LOGOS.cocina, "Logo Cocina & Sueños", "CS", "border-amber-200/80", "text-[#C2410C]", "w-12 h-12")
+        : `
+          <div class="flex items-center -space-x-2.5 shrink-0">
+            ${avatarLogo(LOGOS.papeleria, "Logo Papelería Leilani", "PL", "border-white", "text-[#800020]", "w-11 h-11")}
+            ${avatarLogo(LOGOS.estudio, "Logo Leilani Estudio & Personalizados", "LE", "border-[#D4AF37]", "text-[#800020]", "w-11 h-11")}
+          </div>
+        `;
+
       app.innerHTML = `
         <header class="${headerCls} rounded-2xl p-4 shadow mb-4">
-          <div class="flex items-center justify-between gap-2">
-            <div>
-              <h1 class="font-bold text-lg leading-tight">
-                ${esCocina ? "Cocina & Sueños" : "Papelería Leilani"}
-              </h1>
-              <p class="text-xs opacity-90">
-                ${esCocina
-                  ? "Ven, prueba, repite · 10 visitas"
-                  : "✦ Leilani Estudio & Personalizados · Arte que se regala, detalles que perduran"}
-              </p>
+          <div class="flex items-center justify-between gap-2.5">
+            <div class="flex items-center gap-3 min-w-0">
+              ${logosCabecera}
+              <div class="min-w-0">
+                <h1 class="font-bold text-lg leading-tight truncate">
+                  ${esCocina ? "Cocina & Sueños" : "Papelería Leilani"}
+                </h1>
+                <p class="text-xs opacity-90">
+                  ${esCocina
+                    ? "Ven, prueba, repite · 10 visitas"
+                    : "✦ Leilani Estudio & Personalizados · Arte que se regala, detalles que perduran"}
+                </p>
+              </div>
             </div>
             ${esMaestro ? `
-              <button onclick="cambiarMarca()" class="text-xs bg-white/20 px-2.5 py-1.5 rounded-lg font-medium">
+              <button onclick="cambiarMarca()" class="text-xs bg-white/20 px-2.5 py-1.5 rounded-lg font-medium shrink-0">
                 Cambiar
               </button>
             ` : ""}
@@ -297,9 +340,14 @@
       main.innerHTML = `
         <div class="space-y-3">
           <div class="bg-white rounded-2xl p-4 shadow">
-            <div class="flex items-center justify-between mb-2">
-              <h2 class="font-bold text-base">Resumen triangulado (3 áreas)</h2>
+            <div class="flex items-center justify-between mb-3">
+              <h2 class="font-bold text-base">Resumen triangulado (3 marcas)</h2>
               <button onclick="cerrarSesionAdmin()" class="text-xs text-stone-500 underline">Cerrar sesión</button>
+            </div>
+            <div class="flex items-center justify-center gap-3 pb-3 mb-3 border-b border-stone-100">
+              ${avatarLogo(LOGOS.cocina, "Cocina & Sueños", "CS", "border-orange-300", "text-[#C2410C]", "w-10 h-10")}
+              ${avatarLogo(LOGOS.papeleria, "Papelería Leilani", "PL", "border-rose-300", "text-[#800020]", "w-10 h-10")}
+              ${avatarLogo(LOGOS.estudio, "Leilani Estudio & Personalizados", "LE", "border-[#D4AF37]", "text-[#800020]", "w-10 h-10")}
             </div>
             <div class="grid grid-cols-2 gap-2 text-xs">
               <div class="bg-orange-50 border border-orange-200 rounded-xl p-3">
